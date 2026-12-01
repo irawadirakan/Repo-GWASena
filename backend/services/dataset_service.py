@@ -59,12 +59,15 @@ def check_extensions(genotype_name: str, phenotype_name: str,
 
 
 def save_upload(upload: UploadFile, target: Path) -> None:
+    # Berkas PLINK biner (.bed, .bim, .fam) bebas batas ukuran unggah (unlimited)
+    name_lower = (upload.filename or "").lower()
+    is_plink_file = name_lower.endswith(PLINK_EXT) or target.suffix.lower() in PLINK_EXT
     limit = settings.MAX_UPLOAD_MB * 1024 * 1024
     written = 0
     with open(target, "wb") as out:
         while chunk := upload.file.read(1024 * 1024):
             written += len(chunk)
-            if written > limit:
+            if not is_plink_file and written > limit:
                 raise ValidationError(
                     f"Ukuran berkas '{upload.filename}' melebihi batas {settings.MAX_UPLOAD_MB} MB."
                 )

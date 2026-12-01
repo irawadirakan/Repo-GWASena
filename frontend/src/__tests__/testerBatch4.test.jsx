@@ -288,17 +288,31 @@ describe('Evaluasi Tester Batch 4: Resolusi 100% Modul GWASena', () => {
       ).toBeInTheDocument();
     });
 
-    it('Validasi format PLINK biner: menerima berkas .bed > 50 MB tanpa batasan ukuran', async () => {
-      render(<Step1Upload onNext={vi.fn()} />);
+    it('Validasi format PLINK biner: menerima berkas .bed, .bim, dan .fam > 200 MB tanpa batasan ukuran', async () => {
+      const { container } = render(<Step1Upload onNext={vi.fn()} />);
 
       const fileInput = screen.getByTestId('genotype-file-input');
-      const largeBed = new File(['binary_content'], 'large_dataset.bed', { type: 'application/octet-stream' });
-      Object.defineProperty(largeBed, 'size', { value: 120 * 1024 * 1024 }); // 120 MB
+      const hugeBed = new File(['binary_content'], 'HDRA-G6-4-RDP1-RDP2-NIAS.bed', { type: 'application/octet-stream' });
+      Object.defineProperty(hugeBed, 'size', { value: 350 * 1024 * 1024 }); // 350 MB (> 200 MB)
 
-      fireEvent.change(fileInput, { target: { files: [largeBed] } });
+      fireEvent.change(fileInput, { target: { files: [hugeBed] } });
 
       expect(screen.queryByText(/melebihi batas/i)).not.toBeInTheDocument();
-      expect(screen.getByText('large_dataset.bed')).toBeInTheDocument();
+      expect(screen.getByText('HDRA-G6-4-RDP1-RDP2-NIAS.bed')).toBeInTheDocument();
+
+      // Uji juga .bim dan .fam berukuran > 200 MB dalam mode PLINK
+      const plinkInputs = container.querySelectorAll('input[type="file"]');
+      const hugeBim = new File(['bim_content'], 'HDRA-G6-4-RDP1-RDP2-NIAS.bim', { type: 'text/plain' });
+      Object.defineProperty(hugeBim, 'size', { value: 250 * 1024 * 1024 }); // 250 MB
+      fireEvent.change(plinkInputs[1], { target: { files: [hugeBim] } });
+      expect(screen.queryByText(/melebihi batas/i)).not.toBeInTheDocument();
+      expect(screen.getByText('HDRA-G6-4-RDP1-RDP2-NIAS.bim')).toBeInTheDocument();
+
+      const hugeFam = new File(['fam_content'], 'HDRA-G6-4-RDP1-RDP2-NIAS.fam', { type: 'text/plain' });
+      Object.defineProperty(hugeFam, 'size', { value: 220 * 1024 * 1024 }); // 220 MB
+      fireEvent.change(plinkInputs[2], { target: { files: [hugeFam] } });
+      expect(screen.queryByText(/melebihi batas/i)).not.toBeInTheDocument();
+      expect(screen.getByText('HDRA-G6-4-RDP1-RDP2-NIAS.fam')).toBeInTheDocument();
     });
 
     it('Validasi batas ukuran file di sisi klien: tolak fenotipe CSV > 10 MB', async () => {

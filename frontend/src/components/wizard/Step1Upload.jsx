@@ -23,6 +23,9 @@ import { useAnalysisStore } from '../../store/useAnalysisStore.js';
 import { detectOrganismClientSide, extractDefaultTraitFromColumns } from '../../constants/defaultParams.js';
 import ErrorMessageArea from '../common/ErrorMessageArea.jsx';
 
+const MAX_VCF_SIZE = 50 * 1024 * 1024; // 50 MB untuk VCF teks biasa
+const MAX_CSV_SIZE = 10 * 1024 * 1024; // 10 MB untuk CSV fenotipe
+
 /**
  * Step1Upload (Unggah & Validasi Data Genomik - Dukung VCF & PLINK Biner)
  * Acuan: PR #24 (Dukungan Format PLINK Biner .bed/.bim/.fam) & FR-02
@@ -150,7 +153,7 @@ export default function Step1Upload({ analysisId, onUploadSuccess, onNext }) {
 
     // Jika berkas adalah VCF (.vcf): Guard ukuran berkas maks 50 MB
     if (name.endsWith('.vcf')) {
-      if (file.size > 50 * 1024 * 1024) {
+      if (file.size > MAX_VCF_SIZE) {
         setError({
           message: 'Ukuran berkas VCF melebihi batas maksimal 50 MB. Silakan gunakan berkas yang lebih kecil atau gunakan format PLINK biner.',
           details: [
@@ -211,26 +214,26 @@ export default function Step1Upload({ analysisId, onUploadSuccess, onNext }) {
     setUploadResult(null);
   };
 
-  // Validasi ekstensi fenotipe (.csv)
+  // Validasi ekstensi & ukuran fenotipe (.csv)
   const handlePhenotypeSelect = (file) => {
     if (!file) return;
     const name = file.name.toLowerCase();
+    if (!name.endsWith('.csv')) {
+      setError({
+        message: 'Format berkas fenotipe tidak didukung.',
+        details: [`Berkas '${file.name}' harus berformat .csv teks tabular.`],
+      });
+      setPhenotypeFile(null);
+      return;
+    }
     // Guard ukuran berkas fenotipe CSV sisi klien (maks 10 MB)
-    if (file.size > 10 * 1024 * 1024) {
+    if (file.size > MAX_CSV_SIZE) {
       setError({
         message: 'Ukuran berkas fenotipe melebihi batas maksimum.',
         details: [
           `Berkas '${file.name}' berukuran ${(file.size / (1024 * 1024)).toFixed(2)} MB.`,
           'Batas maksimum unggah berkas fenotipe CSV adalah 10 MB.',
         ],
-      });
-      setPhenotypeFile(null);
-      return;
-    }
-    if (!name.endsWith('.csv')) {
-      setError({
-        message: 'Format berkas fenotipe tidak didukung.',
-        details: [`Berkas '${file.name}' harus berformat .csv teks tabular.`],
       });
       setPhenotypeFile(null);
       return;
@@ -392,7 +395,7 @@ export default function Step1Upload({ analysisId, onUploadSuccess, onNext }) {
 
     // Guard ukuran berkas sisi klien sebelum menguras bandwidth
     // Format VCF dibatasi 50 MB, sedangkan format PLINK biner (.bed, .bim, .fam) tidak dibatasi ukuran
-    if (formatMode === 'vcf' && genotypeFile && genotypeFile.size > 50 * 1024 * 1024) {
+    if (formatMode === 'vcf' && genotypeFile && genotypeFile.size > MAX_VCF_SIZE) {
       setError({
         message: 'Ukuran berkas VCF melebihi batas maksimal 50 MB. Silakan gunakan berkas yang lebih kecil atau gunakan format PLINK biner.',
         details: [
@@ -402,7 +405,7 @@ export default function Step1Upload({ analysisId, onUploadSuccess, onNext }) {
       });
       return;
     }
-    if (phenotypeFile && phenotypeFile.size > 10 * 1024 * 1024) {
+    if (phenotypeFile && phenotypeFile.size > MAX_CSV_SIZE) {
       setError({
         message: 'Ukuran berkas fenotipe melebihi batas maksimum.',
         details: [

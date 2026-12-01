@@ -102,3 +102,26 @@ def test_endpoint_unggah_plink(bed):
         assert c.post(f"/api/analyses/{aid}/run", headers=h).status_code == 202
         res = c.get(f"/api/analyses/{aid}/results", headers=h).json()
         assert any(s["snp_id"] == "snp_chr3_0042" for s in res["snp_signifikan"])
+
+
+def test_save_upload_plink_tanpa_batas_ukuran(tmp_path, monkeypatch):
+    """Berkas PLINK biner (.bed/.bim/.fam) tidak dibatasi MAX_UPLOAD_MB, sedangkan VCF/CSV tetap dibatasi."""
+    import io
+    from starlette.datastructures import UploadFile
+
+    from backend.core.config import settings
+    from backend.services.dataset_service import save_upload
+
+    monkeypatch.setattr(settings, "MAX_UPLOAD_MB", 1)
+    payload = b"x" * (2 * 1024 * 1024)  # 2 MB (> 1 MB)
+
+    for ext in (".bed", ".bim", ".fam"):
+        upload = UploadFile(filename=f"HDRA-G6-4-RDP1-RDP2-NIAS{ext}", file=io.BytesIO(payload))
+        target = tmp_path / f"genotipe{ext}"
+        save_upload(upload, target)
+        assert target.stat().st_size == len(payload)
+
+    for ext in (".vcf", ".csv"):
+        upload = UploadFile(filename=f"besar{ext}", file=io.BytesIO(payload))
+        with pytest.raises(ValidationError, match="melebihi batas 1 MB"):
+            save_upload(upload, tmp_path / f"tolak{ext}")
