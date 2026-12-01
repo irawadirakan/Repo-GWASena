@@ -2,7 +2,6 @@ import { useState, useMemo, useRef, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import {
   FileCheck2,
-  ShieldCheck,
   BarChart3,
   ArrowRight,
   Sparkles,
@@ -25,9 +24,6 @@ import InteractiveLogoParticles from '../components/common/InteractiveLogoPartic
  */
 export default function IntroPage() {
   const navigate = useNavigate();
-
-  // State untuk Tab Babak 2 (3 Kapabilitas Inti)
-  const [activeCapability, setActiveCapability] = useState(0);
 
   // State untuk Hybrid Scrollytelling Showcase (4 Langkah Alur)
   const [activeStep, setActiveStep] = useState(1);
@@ -112,33 +108,6 @@ export default function IntroPage() {
     localStorage.setItem('gwasena_has_logged_in', 'true');
     navigate(targetPath);
   };
-
-  const capabilities = [
-    {
-      id: 0,
-      badge: 'Validasi',
-      title: 'Pemeriksaan Berkas Otomatis',
-      desc: 'Unggah berkas data genetik dan tabel sifat fisik. Sistem otomatis memeriksa kelengkapan format dan memastikan nomor sampel cocok sebelum analisis dimulai.',
-      icon: FileCheck2,
-      accent: 'text-[#06B6D4] border-[#06B6D4]/30 bg-[#06B6D4]/10',
-    },
-    {
-      id: 1,
-      badge: 'Quality Control',
-      title: 'QC Transparan & PCA Otomatis',
-      desc: 'Bebaskan riset dari masalah black box. Konfigurasi parameter MAF, HWE, Missingness, dan Kinship dilengkapi panduan ilmiah [EDU-HINT] serta kovariat PCA otomatis.',
-      icon: ShieldCheck,
-      accent: 'text-[#5B4DFE] border-[#5B4DFE]/30 bg-[#5B4DFE]/10',
-    },
-    {
-      id: 2,
-      badge: 'Discovery',
-      title: 'Model GLM/MLM, Manhattan Plot & Anotasi',
-      desc: 'Jalankan uji asosiasi genomik, telusuri lokus signifikan pada Manhattan & QQ Plot interaktif beresolusi tinggi, lalu petakan kandidat gen ke referensi genom.',
-      icon: BarChart3,
-      accent: 'text-emerald-400 border-emerald-500/30 bg-emerald-500/10',
-    },
-  ];
 
   const workflowSteps = [
     {
@@ -279,59 +248,13 @@ export default function IntroPage() {
         </p>
       </div>
 
-      {/* ── Babak 2: Interactive Capability Pills (Conditional Glass: Dark Mode Only) ── */}
-      <div className="mt-10 w-full max-w-3xl flex flex-col items-center">
-        {/* Kapsul Tab Hero: Bersih di Light Mode, Kaca Frosted di Dark Mode */}
-        <div className="inline-flex items-center gap-1.5 bg-transparent border-transparent shadow-none backdrop-blur-none p-0 dark:bg-slate-950/70 dark:backdrop-blur-xl dark:border dark:border-cyan-500/20 dark:shadow-lg dark:p-1.5 dark:rounded-2xl overflow-x-auto max-w-full">
-          {capabilities.map((cap, idx) => {
-            const Icon = cap.icon;
-            const isActive = activeCapability === idx;
-            return (
-              <button
-                key={cap.id}
-                type="button"
-                onClick={() => setActiveCapability(idx)}
-                className={`flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs sm:text-sm font-semibold transition-all duration-200 active:scale-95 shrink-0 ${
-                  isActive
-                    ? 'bg-sky-500/15 text-sky-700 border border-sky-400/40 font-semibold shadow-sm dark:bg-cyan-500/25 dark:border-cyan-400/50 dark:text-cyan-200 dark:shadow-inner'
-                    : 'bg-transparent border border-transparent text-slate-700 hover:text-slate-900 hover:bg-slate-100/70 dark:bg-slate-900/50 dark:border-white/10 dark:text-slate-300 dark:hover:text-white dark:hover:bg-white/10'
-                }`}
-              >
-                <Icon className={`h-4 w-4 ${isActive ? 'text-sky-600 dark:text-cyan-300' : 'text-slate-500 dark:text-slate-400'}`} />
-                <span>{cap.badge}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Capability Card Showcase (Theme-Aware Contrast) */}
-        <div className="mt-4 w-full p-6 sm:p-8 text-left rounded-3xl bg-white/80 border border-slate-200/80 shadow-md backdrop-blur-md dark:bg-slate-950/75 dark:backdrop-blur-2xl dark:border dark:border-cyan-500/25 dark:shadow-2xl">
-          <div className="flex items-start gap-4">
-            <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border ${capabilities[activeCapability].accent}`}>
-              {(() => {
-                const ActiveIcon = capabilities[activeCapability].icon;
-                return <ActiveIcon className="h-6 w-6" />;
-              })()}
-            </div>
-            <div>
-              <h3 className="text-lg sm:text-xl font-bold tracking-tight text-slate-900 dark:text-white">
-                {capabilities[activeCapability].title}
-              </h3>
-              <p className="mt-2 text-sm text-slate-600 dark:text-slate-300 leading-relaxed font-normal">
-                {capabilities[activeCapability].desc}
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* ── Babak 3: Hybrid Scrollytelling & Interactive Feature Showcase ── */}
+      {/* ── Babak 2: Hybrid Scrollytelling & Interactive Feature Showcase (Pipeline) ── */}
       <div
         id="flow"
         ref={flowSectionRef}
-        className="relative h-[320vh] w-full mt-16 text-left"
+        className="relative h-[320vh] w-full mt-12 sm:mt-16 text-left"
       >
-        <div className="sticky top-20 min-h-[calc(100vh-5rem)] flex items-center py-8">
+        <div className="sticky top-20 min-h-[calc(100vh-5rem)] flex items-start pt-8 pb-16">
           {/* Two-Column Sticky Showcase Grid */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start w-full">
             {/* Kolom Kiri: Stepper Container (5 Cols) */}

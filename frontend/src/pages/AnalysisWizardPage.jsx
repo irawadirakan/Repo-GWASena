@@ -146,11 +146,27 @@ export default function AnalysisWizardPage() {
     id: id,
     analysis_name: `Analisis GWAS #${id || ''}`,
     status: 'draft',
-    organism: 'Allium sativum (Bawang Putih)',
+    organism: null,
   };
 
   const statusKey = safeSession?.status?.toLowerCase() || 'draft';
   const statusConfig = ANALYSIS_STATUSES[statusKey] || ANALYSIS_STATUSES.draft;
+
+  const isAwaitingUpload =
+    statusKey === 'draft' &&
+    !safeSession?.dataset_uploaded &&
+    !safeSession?.detected_organism &&
+    !uploadSummary?.validation?.is_valid &&
+    !uploadSummary?.genotipe;
+
+  const rawOrganism = String(safeSession?.organism || '').trim();
+  const hasOrganismValue = Boolean(
+    rawOrganism && rawOrganism.toLowerCase() !== 'organisme target sesi'
+  );
+  const organismBadgeLabel =
+    safeSession?.organism_label ||
+    safeSession?.detected_organism?.label ||
+    (hasOrganismValue ? getOrganismMeta(rawOrganism).label : 'Dataset Genomik');
   const resolvedSessionTrait = resolveTargetTraitName({
     analysis: safeSession,
     configParams,
@@ -205,14 +221,16 @@ export default function AnalysisWizardPage() {
         </div>
 
         <div className="flex items-center gap-2 self-start sm:self-auto">
-          <div className="glass-subcard px-4 py-2 text-sm flex items-center gap-2 text-slate-800 dark:text-slate-100 font-bold shadow-sm">
-            <Dna className="h-4 w-4 text-[#0284C7] dark:text-[#06B6D4]" />
-            <span>
-              {safeSession?.organism
-                ? getOrganismMeta(safeSession.organism).label
-                : 'Genomic Association Suite'}
+          {isAwaitingUpload ? (
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+              Menunggu Unggah Dataset
             </span>
-          </div>
+          ) : (
+            <div className="glass-subcard px-4 py-2 text-sm flex items-center gap-2 text-slate-800 dark:text-slate-100 font-bold shadow-sm">
+              <Dna className="h-4 w-4 text-[#0284C7] dark:text-[#06B6D4]" />
+              <span>{organismBadgeLabel}</span>
+            </div>
+          )}
         </div>
       </div>
 

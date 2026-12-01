@@ -54,6 +54,8 @@ export default function DashboardPage() {
   const [isFocused, setIsFocused] = useState(false);
   const dropdownRef = useRef(null);
   const inputContainerRef = useRef(null);
+  const sessionInputRef = useRef(null);
+  const skipNextFocusOpenRef = useRef(false);
 
   const openNewSessionModal = () => {
     setSessionName('');
@@ -89,9 +91,20 @@ export default function DashboardPage() {
     }
   };
 
-  const handleSelectHistoryItem = (item) => {
-    setSessionName(item);
+  const handleSelectSessionName = (name) => {
+    setSessionName(name);
     setIsDropdownOpen(false);
+    const inputEl = sessionInputRef.current;
+    if (inputEl) {
+      skipNextFocusOpenRef.current = true;
+      inputEl.focus();
+      const len = name.length;
+      if (typeof inputEl.setSelectionRange === 'function') {
+        requestAnimationFrame(() => {
+          inputEl.setSelectionRange(len, len);
+        });
+      }
+    }
   };
 
   useEffect(() => {
@@ -147,7 +160,7 @@ export default function DashboardPage() {
         id: targetId,
         analysis_name: createdSession?.analysis_name || finalSessionName,
         status: createdSession?.status || 'draft',
-        organism: createdSession?.organism || 'Allium sativum (Bawang Putih)',
+        organism: createdSession?.organism || null,
       });
       setActiveStep(1);
 
@@ -424,16 +437,29 @@ export default function DashboardPage() {
                 </label>
                 <div className="relative">
                   <input
+                    ref={sessionInputRef}
                     id="sessionName"
                     type="text"
                     autoComplete="off"
                     value={sessionName}
                     onFocus={() => {
                       setIsFocused(true);
+                      if (skipNextFocusOpenRef.current) {
+                        skipNextFocusOpenRef.current = false;
+                        return;
+                      }
                       setIsDropdownOpen(true);
                     }}
-                    onBlur={() => {
-                      setTimeout(() => setIsFocused(false), 200);
+                    onBlur={(e) => {
+                      if (
+                        inputContainerRef.current &&
+                        e.relatedTarget &&
+                        inputContainerRef.current.contains(e.relatedTarget)
+                      ) {
+                        return;
+                      }
+                      setIsFocused(false);
+                      setIsDropdownOpen(false);
                     }}
                     onChange={(e) => {
                       setSessionName(e.target.value);
@@ -445,7 +471,11 @@ export default function DashboardPage() {
                   {sessionName.trim().length > 0 && (
                     <button
                       type="button"
-                      onClick={() => setSessionName('')}
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => {
+                        setSessionName('');
+                        sessionInputRef.current?.focus();
+                      }}
                       className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors"
                       title="Hapus isian nama sesi"
                       aria-label="Kosongkan nama sesi"
@@ -469,6 +499,7 @@ export default function DashboardPage() {
                       </span>
                       <button
                         type="button"
+                        onMouseDown={(e) => e.preventDefault()}
                         onClick={() => setIsDropdownOpen(false)}
                         className="text-[10px] font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white px-1.5 py-0.5 rounded hover:bg-slate-200 dark:hover:bg-white/10 transition-colors"
                         title="Tutup riwayat"
@@ -477,18 +508,26 @@ export default function DashboardPage() {
                       </button>
                     </div>
 
-                    <div className="py-1">
+                    <div className="py-1 px-1">
                       {filteredHistory.map((item, idx) => (
                         <div
                           key={idx}
-                          onClick={() => handleSelectHistoryItem(item)}
-                          className="flex items-center justify-between px-3.5 py-2 hover:bg-slate-100 dark:hover:bg-white/10 cursor-pointer transition-colors group text-xs text-slate-800 dark:text-slate-200"
+                          onMouseDown={(e) => {
+                            e.preventDefault(); // Mencegah input kehilangan fokus sebelum nama terisi
+                            handleSelectSessionName(item);
+                          }}
+                          onClick={() => handleSelectSessionName(item)}
+                          className="w-full flex items-center justify-between cursor-pointer px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors group text-xs text-slate-800 dark:text-slate-200"
                         >
-                          <span className="truncate pr-2 font-medium group-hover:text-blue-600 dark:group-hover:text-[#06B6D4] transition-colors">
+                          <span className="flex-1 text-left select-none truncate pr-2 font-medium group-hover:text-blue-600 dark:group-hover:text-[#06B6D4] transition-colors">
                             {item}
                           </span>
                           <button
                             type="button"
+                            onMouseDown={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                            }}
                             onClick={(e) => handleDeleteHistoryItem(e, item)}
                             title="Hapus item riwayat ini"
                             aria-label={`Hapus ${item} dari riwayat`}

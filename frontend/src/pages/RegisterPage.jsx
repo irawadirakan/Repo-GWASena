@@ -21,6 +21,13 @@ export default function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [error, setError] = useState(null);
+  const [errors, setErrors] = useState({
+    username: '',
+    email: '',
+    password: '',
+    confirmPassword: '',
+  });
+  const [showMultiErrorWarning, setShowMultiErrorWarning] = useState(false);
 
   const handleGoogleCredentialResponse = async (response) => {
     if (!response?.credential) return;
@@ -95,54 +102,86 @@ export default function RegisterPage() {
   const isPasswordValid = password.length === 0 || (password.length >= 8 && hasLetter && hasNumber);
   const isPasswordMatch = confirmPassword.length === 0 || (password === confirmPassword);
 
+  // Pesan error per kolom (gabungan error submit + umpan balik real-time)
+  const usernameError =
+    errors.username ||
+    (cleanUsername.length > 0 && !isUsernameValid ? '✗ 3–50 karakter & wajib huruf/angka' : '');
+  const emailError =
+    errors.email ||
+    (cleanEmail.length > 0 && !isEmailAcceptable
+      ? isDummyEmail
+        ? '✗ Email dummy/percobaan tidak diizinkan'
+        : '✗ Format email tidak valid'
+      : '');
+  const passwordError =
+    errors.password ||
+    (password.length > 0 && !isPasswordValid ? '✗ Min. 8 karakter (kombinasi huruf & angka)' : '');
+  const confirmPasswordError =
+    errors.confirmPassword ||
+    (confirmPassword.length > 0 && !isPasswordMatch ? '✗ Konfirmasi kata sandi tidak cocok' : '');
+
+  const clearFieldError = (field) => {
+    setErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev, [field]: '' };
+      if (Object.values(next).filter(Boolean).length <= 1) {
+        setShowMultiErrorWarning(false);
+      }
+      return next;
+    });
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError(null);
 
-    const cleanUsername = username.trim();
-    const cleanEmail = email.trim();
+    const trimmedUsername = username.trim();
+    const trimmedEmail = email.trim().toLowerCase();
+    const usernameHasAlphanumeric = /[A-Za-z0-9]/.test(trimmedUsername);
+    const emailIsDummy =
+      dummyEmailPatterns.includes(trimmedEmail) ||
+      /^(test|blabla|1234?5?|asdf|qwerty|dummy|fake)@/i.test(trimmedEmail);
+    const passwordHasLetter = /[A-Za-z]/.test(password);
+    const passwordHasNumber = /\d/.test(password);
 
-    // Validasi Sisi Klien (Evaluasi Tester Poin 1 & 2)
-    if (!usernameRegex.test(cleanUsername) || !hasAlphanumeric) {
-      setError({
-        message: 'Format nama pengguna tidak valid.',
-        details: [
-          'Panjang antara 3 hingga 50 karakter.',
-          'Wajib mengandung huruf atau angka (tidak boleh hanya titik atau simbol saja).',
-          'Hanya boleh mengandung huruf, angka, garis bawah (_), titik (.), atau tanda hubung (-).',
-        ],
-      });
+    // Validasi Komprehensif Sekaligus (Simultaneous Multi-Field Validation)
+    const nextErrors = {
+      username:
+        !usernameRegex.test(trimmedUsername) || !usernameHasAlphanumeric
+          ? '✗ 3–50 karakter & wajib huruf/angka'
+          : '',
+      email: !emailRegex.test(trimmedEmail)
+        ? '✗ Format email tidak valid'
+        : emailIsDummy
+        ? '✗ Email dummy/percobaan tidak diizinkan'
+        : '',
+      password:
+        password.length < 8 || !passwordHasLetter || !passwordHasNumber
+          ? '✗ Min. 8 karakter (kombinasi huruf & angka)'
+          : '',
+      confirmPassword:
+        !confirmPassword || password !== confirmPassword
+          ? '✗ Konfirmasi kata sandi tidak cocok'
+          : '',
+    };
+
+    const errorCount = Object.values(nextErrors).filter(Boolean).length;
+    if (errorCount > 0) {
+      setErrors(nextErrors);
+      setShowMultiErrorWarning(errorCount > 1);
       return;
     }
 
-    if (!emailRegex.test(cleanEmail) || isDummyEmail) {
-      setError({
-        message: 'Alamat email tidak valid atau domain percobaan.',
-        details: [
-          'Pastikan alamat email berformat sah (contoh: peneliti@apps.ipb.ac.id).',
-          'Alamat email sementara/dummy (seperti test@test.com atau blablabla@gmail.com) tidak diizinkan.',
-        ],
-      });
-      return;
-    }
-
-    if (password.length < 8 || !hasLetter || !hasNumber) {
-      setError('Kata sandi minimal 8 karakter dan wajib kombinasi huruf serta angka.');
-      return;
-    }
-
-    if (password !== confirmPassword) {
-      setError('Konfirmasi kata sandi tidak cocok dengan kata sandi yang dimasukkan.');
-      return;
-    }
+    setErrors({ username: '', email: '', password: '', confirmPassword: '' });
+    setShowMultiErrorWarning(false);
 
     try {
-      await register(cleanUsername, cleanEmail, password);
+      await register(trimmedUsername, email.trim(), password);
 
       // Tandai intro selesai dan arahkan ke login dengan membawa banner sukses
       localStorage.setItem('gwasena_intro_completed', 'true');
       navigate('/login', {
-        state: { registered: true, username: cleanUsername },
+        state: { registered: true, username: trimmedUsername },
         replace: true,
       });
     } catch (err) {
@@ -181,8 +220,8 @@ export default function RegisterPage() {
         <ErrorMessageArea error={error} onDismiss={() => setError(null)} className="mb-4" />
 
         {/* Form Registrasi */}
-        <form onSubmit={handleSubmit} className="space-y-3.5">
-          {/* Kolom Username (Real-time Validation) */}
+        <form onSubmit={handleSubmit} noValidate className="space-y-3.5">
+          {/* Kolom Username (Real-time & Simultaneous Validation) */}
           <div>
             <div className="flex items-center justify-between mb-1">
               <label
@@ -191,9 +230,9 @@ export default function RegisterPage() {
               >
                 Username
               </label>
-              {cleanUsername.length > 0 && (
-                <span className={`text-[11px] font-bold ${isUsernameValid ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500'}`}>
-                  {isUsernameValid ? '✓ Username valid' : '✗ 3–50 karakter & wajib huruf/angka'}
+              {cleanUsername.length > 0 && !usernameError && (
+                <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
+                  ✓ Username valid
                 </span>
               )}
             </div>
@@ -208,21 +247,26 @@ export default function RegisterPage() {
                 autoComplete="username"
                 autoCapitalize="none"
                 spellCheck="false"
-                required
-                minLength={3}
                 maxLength={50}
                 value={username}
-                onChange={(e) => setUsername(e.target.value)}
+                onChange={(e) => {
+                  setUsername(e.target.value);
+                  clearFieldError('username');
+                }}
                 placeholder="peneliti_ipb"
-                className={`w-full rounded-xl border ${cleanUsername.length > 0 && !isUsernameValid ? 'border-rose-400 ring-1 ring-rose-400' : 'border-slate-300 dark:border-white/10'} bg-[#F1F4FD] dark:bg-[#0F172E] py-2 pl-10 pr-3 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-[#5B4DFE] focus:outline-none focus:ring-1 focus:ring-[#5B4DFE] transition-all font-medium`}
+                aria-invalid={Boolean(usernameError)}
+                className={`w-full rounded-xl border ${usernameError ? 'border-rose-500 ring-1 ring-rose-500' : 'border-slate-300 dark:border-white/10'} bg-[#F1F4FD] dark:bg-[#0F172E] py-2 pl-10 pr-3 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-[#5B4DFE] focus:outline-none focus:ring-1 focus:ring-[#5B4DFE] transition-all font-medium`}
               />
             </div>
+            {usernameError && (
+              <p className="text-rose-500 text-xs mt-1 font-semibold">{usernameError}</p>
+            )}
             <span className="mt-1 block text-xs text-slate-600 dark:text-slate-300 font-medium">
               3–50 karakter (wajib mengandung huruf atau angka)
             </span>
           </div>
 
-          {/* Kolom Email (Real-time Disposable/Dummy Check) */}
+          {/* Kolom Email (Real-time & Simultaneous Validation) */}
           <div>
             <div className="flex items-center justify-between mb-1">
               <label
@@ -231,13 +275,9 @@ export default function RegisterPage() {
               >
                 Alamat Email
               </label>
-              {cleanEmail.length > 0 && (
-                <span className={`text-[11px] font-bold ${isEmailAcceptable && isEmailFormatValid ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500'}`}>
-                  {isDummyEmail
-                    ? '✗ Email dummy/percobaan tidak diizinkan'
-                    : isEmailFormatValid
-                    ? '✓ Format email valid'
-                    : '✗ Format email tidak sah'}
+              {cleanEmail.length > 0 && !emailError && (
+                <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
+                  ✓ Format email valid
                 </span>
               )}
             </div>
@@ -252,14 +292,20 @@ export default function RegisterPage() {
                 autoComplete="email"
                 autoCapitalize="none"
                 spellCheck="false"
-                required
                 maxLength={120}
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  clearFieldError('email');
+                }}
                 placeholder="peneliti@apps.ipb.ac.id"
-                className={`w-full rounded-xl border ${cleanEmail.length > 0 && !isEmailAcceptable ? 'border-rose-400 ring-1 ring-rose-400' : 'border-slate-300 dark:border-white/10'} bg-[#F1F4FD] dark:bg-[#0F172E] py-2 pl-10 pr-3 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-[#5B4DFE] focus:outline-none focus:ring-1 focus:ring-[#5B4DFE] transition-all font-medium`}
+                aria-invalid={Boolean(emailError)}
+                className={`w-full rounded-xl border ${emailError ? 'border-rose-500 ring-1 ring-rose-500' : 'border-slate-300 dark:border-white/10'} bg-[#F1F4FD] dark:bg-[#0F172E] py-2 pl-10 pr-3 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-[#5B4DFE] focus:outline-none focus:ring-1 focus:ring-[#5B4DFE] transition-all font-medium`}
               />
             </div>
+            {emailError && (
+              <p className="text-rose-500 text-xs mt-1 font-semibold">{emailError}</p>
+            )}
             <span className="mt-1 block text-xs text-slate-600 dark:text-slate-300 font-medium">
               Gunakan email institusi / pribadi yang sah (1 akun per email)
             </span>
@@ -274,9 +320,9 @@ export default function RegisterPage() {
               >
                 Kata Sandi
               </label>
-              {password.length > 0 && (
-                <span className={`text-[11px] font-bold ${password.length >= 8 && hasLetter && hasNumber ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500'}`}>
-                  {password.length >= 8 && hasLetter && hasNumber ? '✓ Sandi kuat' : '✗ Min. 8 karakter (huruf & angka)'}
+              {password.length > 0 && !passwordError && (
+                <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
+                  ✓ Sandi kuat
                 </span>
               )}
             </div>
@@ -289,12 +335,15 @@ export default function RegisterPage() {
                 name="password"
                 type={showPassword ? 'text' : 'password'}
                 autoComplete="new-password"
-                required
-                minLength={8}
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  clearFieldError('password');
+                  clearFieldError('confirmPassword');
+                }}
                 placeholder="Minimal 8 karakter kombinasi huruf & angka"
-                className={`w-full rounded-xl border ${password.length > 0 && !isPasswordValid ? 'border-rose-400 ring-1 ring-rose-400' : 'border-slate-300 dark:border-white/10'} bg-[#F1F4FD] dark:bg-[#0F172E] py-2 pl-10 pr-10 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-[#5B4DFE] focus:outline-none focus:ring-1 focus:ring-[#5B4DFE] transition-all font-medium`}
+                aria-invalid={Boolean(passwordError)}
+                className={`w-full rounded-xl border ${passwordError ? 'border-rose-500 ring-1 ring-rose-500' : 'border-slate-300 dark:border-white/10'} bg-[#F1F4FD] dark:bg-[#0F172E] py-2 pl-10 pr-10 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-[#5B4DFE] focus:outline-none focus:ring-1 focus:ring-[#5B4DFE] transition-all font-medium`}
               />
               <button
                 type="button"
@@ -305,6 +354,9 @@ export default function RegisterPage() {
                 {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
             </div>
+            {passwordError && (
+              <p className="text-rose-500 text-xs mt-1 font-semibold">{passwordError}</p>
+            )}
             <span className="mt-1 block text-xs text-slate-600 dark:text-slate-300 font-medium">
               Minimal 8 karakter kombinasi huruf & angka (simbol seperti @, +, _ diperbolehkan)
             </span>
@@ -319,9 +371,9 @@ export default function RegisterPage() {
               >
                 Konfirmasi Kata Sandi
               </label>
-              {confirmPassword.length > 0 && (
-                <span className={`text-[11px] font-bold ${password === confirmPassword ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500'}`}>
-                  {password === confirmPassword ? '✓ Sandi cocok' : '✗ Tidak cocok'}
+              {confirmPassword.length > 0 && !confirmPasswordError && (
+                <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
+                  ✓ Sandi cocok
                 </span>
               )}
             </div>
@@ -334,11 +386,14 @@ export default function RegisterPage() {
                 name="confirmPassword"
                 type={showConfirmPassword ? 'text' : 'password'}
                 autoComplete="new-password"
-                required
                 value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
+                onChange={(e) => {
+                  setConfirmPassword(e.target.value);
+                  clearFieldError('confirmPassword');
+                }}
                 placeholder="Ulangi kata sandi"
-                className={`w-full rounded-xl border ${confirmPassword.length > 0 && password !== confirmPassword ? 'border-rose-400 ring-1 ring-rose-400' : 'border-slate-300 dark:border-white/10'} bg-[#F1F4FD] dark:bg-[#0F172E] py-2 pl-10 pr-10 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-[#5B4DFE] focus:outline-none focus:ring-1 focus:ring-[#5B4DFE] transition-all font-medium`}
+                aria-invalid={Boolean(confirmPasswordError)}
+                className={`w-full rounded-xl border ${confirmPasswordError ? 'border-rose-500 ring-1 ring-rose-500' : 'border-slate-300 dark:border-white/10'} bg-[#F1F4FD] dark:bg-[#0F172E] py-2 pl-10 pr-10 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-[#5B4DFE] focus:outline-none focus:ring-1 focus:ring-[#5B4DFE] transition-all font-medium`}
               />
               <button
                 type="button"
@@ -349,7 +404,20 @@ export default function RegisterPage() {
                 {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
             </div>
+            {confirmPasswordError && (
+              <p className="text-rose-500 text-xs mt-1 font-semibold">{confirmPasswordError}</p>
+            )}
           </div>
+
+          {/* Pesan Ringkasan Error Multi-Kolom */}
+          {showMultiErrorWarning && (
+            <div
+              role="alert"
+              className="rounded-xl border border-rose-500/40 bg-rose-50 dark:bg-rose-950/40 px-3.5 py-2.5 text-xs font-semibold text-rose-600 dark:text-rose-300"
+            >
+              Mohon perbaiki kolom yang ditandai merah sebelum melanjutkan pendaftaran.
+            </div>
+          )}
 
           {/* Tombol Submit Registrasi (Figma Primary CTA #5B4DFE) */}
           <button
@@ -369,6 +437,11 @@ export default function RegisterPage() {
               </>
             )}
           </button>
+
+          {/* Catatan Jaminan Privasi Data */}
+          <p className="mt-2.5 text-center text-[11px] leading-relaxed text-slate-600 dark:text-slate-300 font-medium">
+            🔒 Privasi Terjamin: Data akun dienkripsi secara aman dan hanya digunakan untuk mengelola sesi riset pribadi Anda.
+          </p>
 
           {/* Opsi Google Sign-Up Resmi */}
           <div className="my-4">
