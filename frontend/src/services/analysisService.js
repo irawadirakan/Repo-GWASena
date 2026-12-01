@@ -174,8 +174,8 @@ export const analysisService = {
    * Polling status komputasi pipeline
    * @param {number|string} analysisId
    */
-  async getStatus(analysisId) {
-    return apiClient.get(`/api/analyses/${analysisId}/status`);
+  async getStatus(analysisId, options = {}) {
+    return apiClient.get(`/api/analyses/${analysisId}/status`, options);
   },
 
   /**
@@ -523,8 +523,8 @@ export const analysisService = {
         neg_log10_threshold: Number(negLogCutoff),
         lambda_gc: asosiasi.lambda_gc ?? qqData?.lambda_gc ?? 1.04,
         execution_time_sec: null,
-        organism: 'Allium sativum (Bawang Putih)',
-        chromosome_count: 8,
+        organism: rawResults?.organism_label || rawResults?.organism || null,
+        chromosome_count: rawResults?.chromosome_count || null,
         qc,
         asosiasi,
       },

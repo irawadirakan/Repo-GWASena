@@ -86,7 +86,7 @@ const TEAM_MEMBERS = [
       'Menghubungkan berbagai fitur analisis ke dalam alur penggunaan yang terstruktur',
       'Mengoptimalkan performa, navigasi, dan konsistensi tampilan seluruh platform',
     ],
-    techStack: ['HTML/CSS', 'JavaScript', 'figma', 'React'],
+    techStack: ['HTML/CSS', 'JavaScript', 'Figma', 'React'],
   },
   {
     id: 'isnaini',
@@ -131,7 +131,7 @@ const TEAM_MEMBERS = [
       'Mengidentifikasi, mencatat, dan memverifikasi bug atau kesalahan sistem',
       'Mengevaluasi hasil pengujian serta memberikan masukan untuk meningkatkan kualitas dan keandalan platform',
     ],
-    techStack: ['Bug report', 'G-Docs'],
+    techStack: ['Bug Report', 'G-Docs'],
   },
 ];
 

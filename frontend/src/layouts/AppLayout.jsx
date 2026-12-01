@@ -85,8 +85,13 @@ export default function AppLayout() {
     navigate('/login');
   };
 
+  const isLoadingHealth = health === null;
   const isHealthy = health?.status === 'ok';
   const isDegraded = health?.status === 'degraded';
+  const isConnectedOk = isOnline && isHealthy;
+  const isConnectedDegraded = isOnline && isDegraded;
+  const isDatabaseOk =
+    health?.postgres === 'ok' || health?.components?.database?.ok || isHealthy;
 
   return (
     <div className="relative z-10 min-h-screen bg-transparent text-slate-900 dark:text-white flex flex-col font-sans antialiased">
@@ -153,8 +158,14 @@ export default function AppLayout() {
                 type="button"
                 onClick={() => setIsHealthOpen(!isHealthOpen)}
                 title={
-                  isOnline && isHealthy
+                  !isOnline
+                    ? 'Koneksi Terputus • Analisis Tidak Dapat Dijalankan'
+                    : isLoadingHealth
+                    ? 'Memeriksa koneksi layanan backend...'
+                    : isConnectedOk
                     ? 'Sinyal Terhubung • Siap Menjalankan Analisis'
+                    : isConnectedDegraded
+                    ? 'Sebagian Layanan Terbatas • Pipeline Inti Tersedia'
                     : 'Koneksi Terputus • Analisis Tidak Dapat Dijalankan'
                 }
                 className="group flex items-center gap-2 rounded-full border border-slate-300 dark:border-white/10 bg-white/95 dark:bg-[#162142]/80 px-3.5 py-1.5 text-xs font-semibold text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#1E2C58] active:scale-95 transition-all duration-100 shadow-sm cursor-pointer"
@@ -162,24 +173,46 @@ export default function AppLayout() {
                 <span className="relative flex h-2.5 w-2.5">
                   <span
                     className={`absolute inline-flex h-full w-full rounded-full opacity-75 ${
-                      isOnline && (isHealthy || health === null)
+                      !isOnline
+                        ? 'bg-rose-500'
+                        : isLoadingHealth || isConnectedDegraded
+                        ? 'bg-amber-500 animate-ping'
+                        : isConnectedOk
                         ? 'bg-emerald-500 animate-ping'
                         : 'bg-rose-500'
                     }`}
                   />
                   <span
                     className={`relative inline-flex h-2.5 w-2.5 rounded-full ${
-                      isOnline && (isHealthy || health === null)
+                      !isOnline
+                        ? 'bg-rose-500'
+                        : isLoadingHealth || isConnectedDegraded
+                        ? 'bg-amber-500'
+                        : isConnectedOk
                         ? 'bg-emerald-500'
                         : 'bg-rose-500'
                     }`}
                   />
                 </span>
                 <span className="font-bold text-xs">
-                  {isOnline && (isHealthy || health === null) ? 'Sistem Aktif' : 'Koneksi Terputus'}
+                  {!isOnline
+                    ? 'Koneksi Terputus'
+                    : isLoadingHealth
+                    ? 'Memeriksa...'
+                    : isConnectedOk
+                    ? 'Sistem Aktif'
+                    : isConnectedDegraded
+                    ? 'Terbatas (Degraded)'
+                    : 'Koneksi Terputus'}
                 </span>
-                {isOnline && (isHealthy || health === null) ? (
-                  <Wifi className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                {isOnline && (isConnectedOk || isConnectedDegraded || isLoadingHealth) ? (
+                  <Wifi
+                    className={`h-3.5 w-3.5 ${
+                      isConnectedOk
+                        ? 'text-emerald-600 dark:text-emerald-400'
+                        : 'text-amber-500 dark:text-amber-400'
+                    }`}
+                  />
                 ) : (
                   <WifiOff className="h-3.5 w-3.5 text-rose-500" />
                 )}
@@ -205,15 +238,25 @@ export default function AppLayout() {
                   {/* Banner Status Nyata */}
                   <div
                     className={`rounded-xl p-3 mb-3 border font-sans font-semibold text-xs flex items-center gap-2.5 ${
-                      isOnline && (isHealthy || health === null)
+                      !isOnline
+                        ? 'bg-rose-50 dark:bg-rose-500/10 border-rose-300 dark:border-rose-500/30 text-rose-900 dark:text-rose-300'
+                        : isLoadingHealth || isConnectedDegraded
+                        ? 'bg-amber-50 dark:bg-amber-500/10 border-amber-300 dark:border-amber-500/30 text-amber-900 dark:text-amber-300'
+                        : isConnectedOk
                         ? 'bg-emerald-50 dark:bg-emerald-500/10 border-emerald-300 dark:border-emerald-500/30 text-emerald-900 dark:text-emerald-300'
                         : 'bg-rose-50 dark:bg-rose-500/10 border-rose-300 dark:border-rose-500/30 text-rose-900 dark:text-rose-300'
                     }`}
                   >
                     <span className="h-2 w-2 rounded-full shrink-0 bg-current" />
                     <span>
-                      {isOnline && (isHealthy || health === null)
+                      {!isOnline
+                        ? 'Koneksi Terputus • Analisis Tidak Dapat Dijalankan'
+                        : isLoadingHealth
+                        ? 'Memeriksa konektivitas layanan backend...'
+                        : isConnectedOk
                         ? 'Sinyal Terhubung • Siap Menjalankan Analisis'
+                        : isConnectedDegraded
+                        ? 'Sebagian Layanan Terbatas • Pipeline Inti Tersedia'
                         : 'Koneksi Terputus • Analisis Tidak Dapat Dijalankan'}
                     </span>
                   </div>
@@ -237,8 +280,8 @@ export default function AppLayout() {
                     </div>
                     <div className="flex items-center justify-between">
                       <span className="text-slate-600 dark:text-slate-400">Database Storage:</span>
-                      <span className={`flex items-center gap-1 font-bold ${health?.postgres === 'ok' || isHealthy ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500'}`}>
-                        {health?.postgres === 'ok' || isHealthy ? (
+                      <span className={`flex items-center gap-1 font-bold ${isDatabaseOk ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500'}`}>
+                        {isDatabaseOk ? (
                           <><CheckCircle2 className="h-3.5 w-3.5" /> Terhubung</>
                         ) : (
                           <><AlertTriangle className="h-3.5 w-3.5" /> Terputus</>

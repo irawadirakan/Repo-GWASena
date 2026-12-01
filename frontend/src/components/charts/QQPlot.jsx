@@ -71,7 +71,7 @@ export default function QQPlot({ analysisId = 'default', qqData = [], lambdaGc =
       y: [0, maxVal],
       mode: 'lines',
       type: 'scatter',
-      name: 'Garis Ekspektasi Teoritis (y = x)',
+      name: 'Garis Ekspektasi Teoretis (y = x)',
       line: {
         color: isDark ? '#F59E0B' : '#D97706', // Amber
         width: 2,
@@ -206,10 +206,10 @@ export default function QQPlot({ analysisId = 'default', qqData = [], lambdaGc =
             <span className="font-semibold">Observasi SNP (-log₁₀ P)</span>
           </div>
 
-          {/* Badge Garis Ekspektasi Teoritis */}
+          {/* Badge Garis Ekspektasi Teoretis */}
           <div className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium bg-amber-50/90 dark:bg-amber-950/40 text-amber-900 dark:text-amber-300 border border-amber-300/80 dark:border-amber-600/40 shadow-xs">
             <span className="w-3.5 border-t-2 border-dashed border-[#D97706] dark:border-[#F59E0B]" />
-            <span className="font-semibold">Garis Ekspektasi Teoritis (y = x)</span>
+            <span className="font-semibold">Garis Ekspektasi Teoretis (y = x)</span>
           </div>
         </div>
 

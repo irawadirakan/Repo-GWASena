@@ -48,7 +48,7 @@ export const EDU_HINTS = {
   },
   fdr: {
     label: 'FDR (False Discovery Rate - Benjamini-Hochberg)',
-    hint: 'Mengontrol proporsi temuan positif palsu (q-value). Lebih sensitif dan adaptif dibanding Bonferroni untuk sifat agronomi kuantitatif yang dipengaruhi banyak gen (poligenik).',
+    hint: 'Mengontrol proporsi temuan positif palsu (q-value). Lebih sensitif dan adaptif dibanding Bonferroni untuk sifat fenotipe kuantitatif yang dipengaruhi banyak gen (poligenik).',
   },
   alpha: {
     label: 'Ambang Alpha Signifikansi (α)',
@@ -101,7 +101,7 @@ export const TIPS_EDUKATIF = [
   {
     id: 9,
     judul: 'Peran Efek Tetap vs Efek Acak',
-    teks: 'Dalam MLM, efek tetap mengestimasi koefisien regresi alel SNP dan kovariat utama, sedangkan efek acak memodelkan kovarians politeknik yang tidak teramati di antara semua individu.',
+    teks: 'Dalam MLM, efek tetap mengestimasi koefisien regresi alel SNP dan kovariat utama, sedangkan efek acak memodelkan kovarians poligenik yang tidak teramati di antara semua individu.',
   },
   {
     id: 10,
@@ -126,7 +126,7 @@ export const TIPS_EDUKATIF = [
   {
     id: 14,
     judul: 'Adaptabilitas False Discovery Rate (FDR)',
-    teks: 'Metode Benjamini-Hochberg (FDR) mengontrol proporsi penemuan positif palsu (q-value). Sangat ideal untuk mendeteksi penanda pada sifat agronomi yang dipengaruhi banyak lokus minor (poligenik).',
+    teks: 'Metode Benjamini-Hochberg (FDR) mengontrol proporsi penemuan positif palsu (q-value). Sangat ideal untuk mendeteksi penanda pada sifat fenotipe yang dipengaruhi banyak lokus minor (poligenik).',
   },
   {
     id: 15,

@@ -16,6 +16,7 @@ import {
   Activity,
 } from 'lucide-react';
 import { analysisService } from '../../services/analysisService.js';
+import ErrorMessageArea from '../common/ErrorMessageArea.jsx';
 import { GWASENA_LOGO_BASE64 } from '../../assets/logoBase64.js';
 import { buildManhattanInterpretation, detectOrganismClientSide, formatScientificBinomial, normalizeOrganismCode, resolveTargetTraitName } from '../../constants/defaultParams.js';
 
@@ -120,7 +121,7 @@ function ReportFooter({ analysisId, currentPage = 1, totalPages = 2 }) {
             SHA256: GWAS-{analysisId || '1'}-{hash}
           </span>
           <span>&bull;</span>
-          <span className="text-[#159B72] font-semibold">Siap Publikasi Ilmiah & Breeding</span>
+          <span className="text-[#159B72] font-semibold">Siap Publikasi Ilmiah &amp; Pemuliaan</span>
         </div>
 
         {/* Kanan: Timestamp & Badge Halaman */}
@@ -132,7 +133,7 @@ function ReportFooter({ analysisId, currentPage = 1, totalPages = 2 }) {
         </div>
       </div>
       <div className="text-center text-[8px] text-[#94A3B8] italic mt-1 font-serif">
-        Dokumen riset terstandarisasi yang dihasilkan secara otomatis oleh GWASena Genomic Association Suite. Hak cipta data riset berada pada institusi pemilik data.
+        Dokumen riset terstandardisasi yang dihasilkan secara otomatis oleh GWASena Genomic Association Suite. Hak cipta data riset berada pada institusi pemilik data.
       </div>
     </footer>
   );
@@ -163,9 +164,22 @@ export default function ScientificReportModal({
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
   const [pdfStatus, setPdfStatus] = useState('');
   const [downloadSuccess, setDownloadSuccess] = useState(false);
+  const [modalError, setModalError] = useState(null);
 
   const page1Ref = useRef(null);
   const page2Ref = useRef(null);
+  const hasAutoDownloadedRef = useRef(false);
+  const downloadSuccessTimerRef = useRef(null);
+
+  useEffect(() => {
+    if (!isOpen) {
+      hasAutoDownloadedRef.current = false;
+      setModalError(null);
+    }
+    return () => {
+      if (downloadSuccessTimerRef.current) clearTimeout(downloadSuccessTimerRef.current);
+    };
+  }, [isOpen]);
 
   // Kunci scroll document.body saat modal terbuka
   useEffect(() => {
@@ -292,10 +306,11 @@ export default function ScientificReportModal({
       pdf.save(fileName);
 
       setDownloadSuccess(true);
-      setTimeout(() => setDownloadSuccess(false), 4000);
+      if (downloadSuccessTimerRef.current) clearTimeout(downloadSuccessTimerRef.current);
+      downloadSuccessTimerRef.current = setTimeout(() => setDownloadSuccess(false), 4000);
     } catch (err) {
       console.error('Gagal menghasilkan file PDF:', err);
-      alert(
+      setModalError(
         'Gagal menyusun PDF: ' +
           (err.message || 'Silakan coba lagi atau gunakan opsi Cetak via Browser.')
       );
@@ -307,13 +322,14 @@ export default function ScientificReportModal({
 
   // Otomatis picu download PDF bila dibuka dengan flag autoDownloadOnOpen
   useEffect(() => {
-    if (isOpen && autoDownloadOnOpen && !loadingImages && !isGeneratingPdf) {
+    if (isOpen && autoDownloadOnOpen && !loadingImages && !isGeneratingPdf && !hasAutoDownloadedRef.current) {
+      hasAutoDownloadedRef.current = true;
       const timer = setTimeout(() => {
         handleDownloadPdf();
       }, 500);
       return () => clearTimeout(timer);
     }
-  }, [isOpen, autoDownloadOnOpen, loadingImages]);
+  }, [isOpen, autoDownloadOnOpen, loadingImages, isGeneratingPdf]);
 
   // Otomatis picu window.print() jika dibuka dengan flag autoPrintOnOpen
   useEffect(() => {
@@ -359,7 +375,7 @@ export default function ScientificReportModal({
     summary?.chromosome_count ||
     rawBackend?.chromosome_count ||
     new Set(snps.map((s) => s.chromosome).filter(Boolean)).size ||
-    8;
+    null;
 
   const organismCandidate =
     annotationData?.organism ||
@@ -573,7 +589,7 @@ export default function ScientificReportModal({
               </span>
             </div>
             <p className="font-mono text-xs text-slate-400">
-              Sesi #{analysisId || '1'} &bull; Format Terstandarisasi Publikasi (PDF / Cetak Fisik)
+              Sesi #{analysisId || '1'} &bull; Format Terstandardisasi Publikasi (PDF / Cetak Fisik)
             </p>
           </div>
         </div>
@@ -591,11 +607,12 @@ export default function ScientificReportModal({
           {/* Unduh CSV */}
           <button
             type="button"
-            onClick={() =>
+            onClick={() => {
+              setModalError(null);
               analysisService
                 .downloadCsv(analysisId)
-                .catch(() => alert('Gagal mengunduh CSV.'))
-            }
+                .catch((err) => setModalError(err?.message || 'Gagal mengunduh CSV hasil analisis.'));
+            }}
             className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800/80 hover:bg-slate-700/80 px-3.5 py-2 text-xs font-sans font-bold text-slate-200 hover:text-white transition-all shadow-sm active:scale-95"
             title="Unduh data tabel asosiasi mentah (CSV)"
           >
@@ -658,6 +675,11 @@ export default function ScientificReportModal({
 
       {/* ── Area Gulir (Scroll Container) Dokumen A4 Terstruktur ── */}
       <main className="flex-1 w-full max-w-[840px] mx-auto px-3 sm:px-6 py-6 sm:py-8 space-y-8">
+        <ErrorMessageArea
+          error={modalError}
+          onDismiss={() => setModalError(null)}
+          className="no-print"
+        />
         {/* ========================================================================= */}
         {/* ── HALAMAN 1 (PAGE 1): KOP, METADATA, QC, INFLASI, & MANHATTAN PLOT PANJANG ── */}
         {/* ========================================================================= */}
@@ -919,7 +941,7 @@ export default function ScientificReportModal({
                   <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[#17243B] text-white text-[9.5px]">3</span>
                   <span>Visualisasi Ilmiah Utama: Manhattan Plot Asosiasi Genomik</span>
                 </h3>
-                <span className="font-mono text-[9px] text-[#64748B]">{distinctChromCount} Kromosom &bull; Garis Ambang Bonferroni</span>
+                <span className="font-mono text-[9px] text-[#64748B]">{distinctChromCount ?? '—'} Kromosom &bull; Garis Ambang Bonferroni</span>
               </div>
 
               <div className="rounded-xl border border-[#DCE4EF] p-2 bg-white">
@@ -943,7 +965,7 @@ export default function ScientificReportModal({
 
                 <div className="flex items-center justify-between text-[9.5px] font-serif text-[#64748B] pt-1.5 px-1">
                   <span>
-                    <strong>Gambar 1:</strong> Sebaran nilai -log₁₀(P) di sepanjang genom <em>{organismScientific}</em> ({distinctChromCount} kromosom). Garis horizontal menandai ambang batas Bonferroni ({hasThreshold ? `-log₁₀P = ${thresholdVal.toFixed(2)}` : 'tidak tersedia'}).
+                    <strong>Gambar 1:</strong> Sebaran nilai -log₁₀(P) di sepanjang genom <em>{organismScientific}</em> ({distinctChromCount ?? '—'} kromosom). Garis horizontal menandai ambang batas Bonferroni ({hasThreshold ? `-log₁₀P = ${thresholdVal.toFixed(2)}` : 'tidak tersedia'}).
                   </span>
                   <span className="font-mono text-[9px] text-[#168BCB] shrink-0 ml-2">
                     Resolusi Cetak: 300 DPI
@@ -1013,7 +1035,7 @@ export default function ScientificReportModal({
                     )}
                   </div>
                   <p className="text-[9px] font-serif text-[#64748B] pt-1 text-center">
-                    <strong>Gambar 2:</strong> Kuantil observasi vs ekspektasi teoritis (garis y = x).
+                    <strong>Gambar 2:</strong> Kuantil observasi vs ekspektasi teoretis (garis y = x).
                   </p>
                 </div>
 
@@ -1028,10 +1050,10 @@ export default function ScientificReportModal({
 
                   <div className="space-y-1 text-[#202B3C] font-serif leading-relaxed">
                     <p>
-                      <strong>1. Kesesuaian Garis Null (y = x):</strong> Titik-titik kuantil p-value observasi berimpit konsisten pada garis diagonal teoritis pada rentang -log₁₀P rendah hingga moderat, membuktikan ketiadaan inflasi palsu global akibat struktur sub-populasi kriptik.
+                      <strong>1. Kesesuaian Garis Null (y = x):</strong> Titik-titik kuantil p-value observasi berimpit konsisten pada garis diagonal teoretis pada rentang -log₁₀P rendah hingga moderat, membuktikan ketiadaan inflasi palsu global akibat struktur sub-populasi kriptik.
                     </p>
                     <p>
-                      <strong>2. Deviasi Ekor Kanan (Upper Tail):</strong> Pemisahan tajam ke atas di ujung kanan (-log₁₀P &gt; 3.0) merefleksikan sinyal varian alelik fungsional sejati yang berasosiasi kuat dengan sifat agronomi target.
+                      <strong>2. Deviasi Ekor Kanan (Upper Tail):</strong> Pemisahan tajam ke atas di ujung kanan (-log₁₀P &gt; 3.0) merefleksikan sinyal varian alelik fungsional sejati yang berasosiasi kuat dengan sifat fenotipe target.
                     </p>
                     <p>
                       <strong>3. Kendali Tingkat Kesalahan (Error Rate):</strong> Analisis memenuhi kriteria stringensi koreksi Bonferroni FWER (α = 0.05) serta False Discovery Rate (FDR) Benjamini-Hochberg.

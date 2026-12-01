@@ -367,7 +367,7 @@ describe('Evaluasi Tester Batch 4: Resolusi 100% Modul GWASena', () => {
       render(<QQPlot analysisId={99} qqData={mockQqData} lambdaGc={1.02} />);
 
       expect(screen.getByText(/Observasi SNP \(-log₁₀ P\)/i)).toBeInTheDocument();
-      expect(screen.getByText(/Garis Ekspektasi Teoritis \(y = x\)/i)).toBeInTheDocument();
+      expect(screen.getByText(/Garis Ekspektasi Teoretis \(y = x\)/i)).toBeInTheDocument();
       expect(screen.getByText(/λ_GC = 1\.020/i)).toBeInTheDocument();
 
       const lastCall = vi.mocked(Plotly.react).mock.calls.at(-1);
@@ -441,7 +441,7 @@ describe('Evaluasi Tester Batch 4: Resolusi 100% Modul GWASena', () => {
       render(<Step5Annotation analysisId={77} onNavigateStep={vi.fn()} />);
 
       const desc = await screen.findByText(
-        /Anotasi gen memetakan koordinat fisik varian SNP signifikan ke fitur genomik terdekat berdasarkan berkas referensi anotasi \(GFF3\) untuk mengidentifikasi kandidat gen posisional\./i
+        /Anotasi gen memetakan koordinat fisik varian SNP signifikan ke fitur genomik terdekat berdasarkan referensi genom \(Ensembl REST API atau berkas GFF3 lokal\) untuk mengidentifikasi kandidat gen posisional\./i
       );
       expect(desc).toBeInTheDocument();
       expect(desc.textContent).not.toContain('Anotasi gen biologis');

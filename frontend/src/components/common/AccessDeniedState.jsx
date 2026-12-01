@@ -19,8 +19,8 @@ export default function AccessDeniedState({ analysisId }) {
       <p className="mt-2 max-w-md text-sm text-text-secondary leading-relaxed">
         Anda tidak memiliki izin untuk melihat atau memodifikasi sesi analisis{' '}
         {analysisId && <span className="font-mono text-accent-cyan">#{analysisId}</span>}. Demi
-        keamanan dan privasi data riset genomik, setiap peneliti hanya dapat mengakses analisis
-        miliknya sendiri demi menjaga integritas data riset.
+        keamanan dan privasi data riset genomik, setiap peneliti hanya dapat mengakses sesi analisis
+        miliknya sendiri.
       </p>
 
       <div className="mt-6 flex flex-wrap items-center justify-center gap-3">

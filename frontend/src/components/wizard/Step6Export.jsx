@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import {
   Download,
   FileSpreadsheet,
@@ -39,6 +39,21 @@ export default function Step6Export({ analysisId, analysis, onNavigateStep }) {
   const [autoPrintReport, setAutoPrintReport] = useState(false);
   const [autoDownloadPdf, setAutoDownloadPdf] = useState(false);
 
+  const fetchedAnnotationForIdRef = useRef(null);
+  const successTimerRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (successTimerRef.current) clearTimeout(successTimerRef.current);
+    };
+  }, []);
+
+  const triggerDownloadSuccess = (key) => {
+    setDownloadSuccess(key);
+    if (successTimerRef.current) clearTimeout(successTimerRef.current);
+    successTimerRef.current = setTimeout(() => setDownloadSuccess(null), 4000);
+  };
+
   // Otomatis muat hasil asosiasi dan anotasi jika pengguna melompat langsung ke Langkah 6
   useEffect(() => {
     let isMounted = true;
@@ -47,9 +62,12 @@ export default function Step6Export({ analysisId, analysis, onNavigateStep }) {
       if (!analysisId) return;
 
       const needsResults = !results || !results.association_results;
-      const needsAnnotation = !annotationData;
+      const needsAnnotation = fetchedAnnotationForIdRef.current !== analysisId;
 
       if (needsResults || needsAnnotation) {
+        if (needsAnnotation) {
+          fetchedAnnotationForIdRef.current = analysisId;
+        }
         setIsLoadingData(true);
         try {
           const promises = [];
@@ -87,7 +105,7 @@ export default function Step6Export({ analysisId, analysis, onNavigateStep }) {
     return () => {
       isMounted = false;
     };
-  }, [analysisId, results, annotationData, setResults]);
+  }, [analysisId, results, setResults]);
 
   const activeResults = results || {};
   const effectiveAnalysis = analysis || currentAnalysis;
@@ -107,8 +125,7 @@ export default function Step6Export({ analysisId, analysis, onNavigateStep }) {
 
     try {
       await analysisService.downloadCsv(analysisId, hanyaSignifikan);
-      setDownloadSuccess(hanyaSignifikan ? 'csv_sig' : 'csv');
-      setTimeout(() => setDownloadSuccess(null), 4000);
+      triggerDownloadSuccess(hanyaSignifikan ? 'csv_sig' : 'csv');
     } catch (err) {
       console.error('Gagal mengunduh CSV dari server:', err);
       setExportError(err?.message ? err : { message: 'Gagal mengunduh CSV hasil analisis dari server.' });
@@ -123,8 +140,7 @@ export default function Step6Export({ analysisId, analysis, onNavigateStep }) {
     setDownloadingHtml(true);
     try {
       await analysisService.downloadHtmlReport(analysisId, true);
-      setDownloadSuccess('html');
-      setTimeout(() => setDownloadSuccess(null), 4000);
+      triggerDownloadSuccess('html');
     } catch (err) {
       console.error('Gagal mengunduh laporan HTML:', err);
       setExportError(err?.message ? err : { message: 'Gagal mengunduh laporan web HTML dari server.' });
@@ -139,8 +155,7 @@ export default function Step6Export({ analysisId, analysis, onNavigateStep }) {
     setDownloadingPlot(plotType);
     try {
       await analysisService.downloadPlotPng(analysisId, plotType);
-      setDownloadSuccess(plotType);
-      setTimeout(() => setDownloadSuccess(null), 4000);
+      triggerDownloadSuccess(plotType);
     } catch (err) {
       console.error(`Gagal mengunduh gambar PNG ${plotType}:`, err);
       setExportError(err?.message ? err : { message: `Gagal mengunduh gambar PNG ${plotType} dari server.` });
@@ -239,7 +254,7 @@ export default function Step6Export({ analysisId, analysis, onNavigateStep }) {
                 Tabel Hasil Asosiasi (CSV)
               </h4>
               <span className="inline-block mt-1 rounded-full bg-emerald-100 dark:bg-emerald-500/20 px-2.5 py-0.5 font-mono text-xs font-bold text-emerald-800 dark:text-emerald-400 border border-emerald-300 dark:border-emerald-500/30">
-                Format Data Terstandarisasi
+                Format Data Terstandardisasi
               </span>
             </div>
             <p className="text-xs sm:text-sm font-serif leading-relaxed text-slate-800 dark:text-slate-200">
@@ -313,7 +328,7 @@ export default function Step6Export({ analysisId, analysis, onNavigateStep }) {
               </span>
             </div>
             <p className="text-xs sm:text-sm font-serif leading-relaxed text-slate-800 dark:text-slate-200">
-              Ekspor gambar Manhattan Plot dan QQ Plot resolusi tinggi (PNG) hasil render server matplotlib dengan garis Bonferroni dan anotasi diagnostik.
+              Ekspor gambar Manhattan Plot dan QQ Plot resolusi tinggi (PNG) hasil render server dengan garis Bonferroni dan anotasi diagnostik.
             </p>
           </div>
 

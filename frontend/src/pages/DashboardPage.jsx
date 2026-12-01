@@ -206,7 +206,7 @@ export default function DashboardPage() {
 
           <p className="max-w-3xl font-serif text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed">
             Mulai sesi analisis asosiasi genomik baru atau lanjutkan evaluasi hasil riset terdahulu
-            dengan alur kerja terstandarisasi.
+            dengan alur kerja terstandardisasi.
           </p>
         </div>
 
@@ -250,7 +250,7 @@ export default function DashboardPage() {
               className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600 py-3 px-4 text-sm font-semibold text-white shadow-sm hover:-translate-y-[1px] hover:shadow-md active:scale-[0.98] transition-all duration-100 font-sans"
             >
               <PlusCircle className="h-4 w-4" />
-              <span>+ Inisiasi Sesi Analisis Baru</span>
+              <span>Inisiasi Sesi Analisis Baru</span>
             </button>
           </div>
         </div>

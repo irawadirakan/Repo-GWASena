@@ -56,7 +56,7 @@ export default function HistoryPage() {
         analysis_id: aid,
         analysis_name: cur.analysis_name || `Analisis GWAS #${aid}`,
         status: cur.status || 'draft',
-        organism: cur.organism || 'Allium sativum',
+        organism: cur.organism || null,
         organism_label: cur.organism_label,
         trait_name: cur.trait_name || cur.trait,
         analysis_time: cur.analysis_time || new Date().toISOString(),
@@ -203,7 +203,7 @@ export default function HistoryPage() {
             className="figma-btn-primary"
           >
             <PlusCircle className="h-4 w-4" />
-            <span>+ Analisis Baru</span>
+            <span>Analisis Baru</span>
           </Link>
         </div>
       </div>
@@ -331,12 +331,15 @@ export default function HistoryPage() {
                       </td>
 
                       {/* Organisme */}
-                      {/* Organisme */}
                       <td className="py-3.5 px-4 hidden md:table-cell text-slate-800 dark:text-slate-200 font-serif italic text-sm">
                         {(() => {
+                          const statusLower = String(item.status || '').toLowerCase();
+                          if (statusLower === 'draft' && !item.dataset_uploaded && !item.organism_label) {
+                            return 'Belum ditentukan';
+                          }
                           if (item.organism_label) return item.organism_label;
                           const rawOrg = String(item.organism || '').trim();
-                          if (rawOrg && !/^allium sativum$/i.test(rawOrg)) {
+                          if (rawOrg && !/^allium[_ ]sativum$/i.test(rawOrg)) {
                             return formatScientificBinomial(rawOrg);
                           }
                           const inferred = detectOrganismClientSide({
@@ -345,7 +348,7 @@ export default function HistoryPage() {
                           });
                           return inferred.auto_detected
                             ? formatScientificBinomial(inferred.organism)
-                            : rawOrg || 'Allium sativum';
+                            : rawOrg || '—';
                         })()}
                       </td>
 

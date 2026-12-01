@@ -1,9 +1,8 @@
 import { useState, useMemo, useRef, useEffect } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import {
   FileCheck2,
   BarChart3,
-  ArrowRight,
   Sparkles,
   Layers,
   CheckCircle2,
@@ -23,8 +22,6 @@ import InteractiveLogoParticles from '../components/common/InteractiveLogoPartic
  * dengan Interactive Canvas 2D Genomic Particle Logo GWASena.
  */
 export default function IntroPage() {
-  const navigate = useNavigate();
-
   // State untuk Hybrid Scrollytelling Showcase (4 Langkah Alur)
   const [activeStep, setActiveStep] = useState(1);
 
@@ -101,12 +98,6 @@ export default function IntroPage() {
     setTimeout(() => {
       isManualScrolling.current = false;
     }, 700);
-  };
-
-  const completeIntroAndNavigate = (targetPath) => {
-    localStorage.setItem('gwasena_intro_completed', 'true');
-    localStorage.setItem('gwasena_has_logged_in', 'true');
-    navigate(targetPath);
   };
 
   const workflowSteps = [
@@ -611,7 +602,7 @@ export default function IntroPage() {
                         <Link
                           className="rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
                           to="/register"
-                          onClick={() => sessionStorage.setItem('gwasena_intro_completed', 'true')}
+                          onClick={() => localStorage.setItem('gwasena_intro_completed', 'true')}
                         >
                           Buat Akun Baru
                         </Link>
@@ -619,7 +610,7 @@ export default function IntroPage() {
                         <Link
                           className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-teal-500 to-cyan-500 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-transform hover:-translate-y-0.5"
                           to="/login"
-                          onClick={() => sessionStorage.setItem('gwasena_intro_completed', 'true')}
+                          onClick={() => localStorage.setItem('gwasena_intro_completed', 'true')}
                         >
                           <span>Mulai Sekarang</span>
                           <span>→</span>
@@ -645,7 +636,7 @@ export default function IntroPage() {
                         Manhattan Plot & Signifikansi Genomik
                       </h3>
                       <p className="mt-1 text-xs sm:text-sm text-slate-600 dark:text-slate-300 mb-4">
-                        Visualisasi sebaran nilai -log10(p) statis dan ilmiah antar seluruh kromosom.
+                        Visualisasi sebaran nilai -log10(p) secara ilmiah di seluruh kromosom.
                       </p>
 
                       {/* Komponen SVG / Kanvas Manhattan Plot */}

@@ -162,11 +162,48 @@ export default function Step4Results({ analysisId, analysis = null, onNavigateSt
       });
   }, [snps, searchQuery, filterChr, sortField, sortOrder]);
 
+  const availableChromosomes = useMemo(() => {
+    const set = new Set(
+      snps
+        .map((s) => (s?.chromosome !== null && s?.chromosome !== undefined ? String(s.chromosome).trim() : ''))
+        .filter(Boolean)
+    );
+    return Array.from(set).sort((a, b) => {
+      const na = parseInt(a, 10);
+      const nb = parseInt(b, 10);
+      if (!isNaN(na) && !isNaN(nb)) return na - nb;
+      if (!isNaN(na)) return -1;
+      if (!isNaN(nb)) return 1;
+      return a.localeCompare(b);
+    });
+  }, [snps]);
+
+  const formatNegLog10P = (snp, decimals = 2) => {
+    if (!snp) return '-';
+    const explicit = Number(snp.neg_log10_p ?? snp.neglog10p);
+    if (snp.neg_log10_p !== null && snp.neg_log10_p !== undefined && Number.isFinite(explicit)) {
+      return explicit.toFixed(decimals);
+    }
+    const p = Number(snp.p_value);
+    if (Number.isFinite(p) && p > 0) {
+      return (-Math.log10(p)).toFixed(decimals);
+    }
+    return '-';
+  };
+
   const totalPages = Math.ceil(filteredSnps.length / pageSize) || 1;
+
+  useEffect(() => {
+    if (page > totalPages) {
+      setPage(totalPages);
+    }
+  }, [page, totalPages]);
+
   const paginatedSnps = useMemo(() => {
-    const start = (page - 1) * pageSize;
+    const safePage = Math.min(page, totalPages);
+    const start = (safePage - 1) * pageSize;
     return filteredSnps.slice(start, start + pageSize);
-  }, [filteredSnps, page, pageSize]);
+  }, [filteredSnps, page, totalPages, pageSize]);
 
   function handleSort(field) {
     if (sortField === field) {
@@ -408,7 +445,7 @@ export default function Step4Results({ analysisId, analysis = null, onNavigateSt
           <div>
             <QQPlot analysisId={analysisId} qqData={qqData} lambdaGc={hasLambdaGc ? Number(rawLambdaGc) : null} />
             <p className="mt-2 text-xs sm:text-[13px] text-slate-700 dark:text-slate-300 font-medium">
-              QQ Plot membandingkan distribusi p-value observasi dengan ekspektasi teoritis (null
+              QQ Plot membandingkan distribusi p-value observasi dengan ekspektasi teoretis (null
               hypothesis).{hasLambdaGc ? ` Nilai lambda GC = ${Number(rawLambdaGc).toFixed(4)}.` : ''}
             </p>
           </div>
@@ -492,8 +529,7 @@ export default function Step4Results({ analysisId, analysis = null, onNavigateSt
             <div className="glass-subcard p-3">
               <span className="text-xs font-sans font-bold text-slate-800 dark:text-slate-200 block uppercase tracking-wider">-log₁₀(p)</span>
               <span className="font-mono font-bold text-[#0284C7] dark:text-[#06B6D4] tabular-nums text-sm">
-                {selectedSnp.neg_log10_p?.toFixed(3) ||
-                  (-Math.log10(selectedSnp.p_value)).toFixed(3)}
+                {formatNegLog10P(selectedSnp, 3)}
               </span>
             </div>
 
@@ -599,7 +635,7 @@ export default function Step4Results({ analysisId, analysis = null, onNavigateSt
                           {Number(snp.p_value) < 0.001 ? Number(snp.p_value).toExponential(3) : Number(snp.p_value).toFixed(5)}
                         </td>
                         <td className="py-3 px-3.5 font-bold text-[#0284C7] dark:text-[#06B6D4]">
-                          {snp.neg_log10_p?.toFixed(2) || (-Math.log10(snp.p_value)).toFixed(2)}
+                          {formatNegLog10P(snp, 2)}
                         </td>
                         <td className="py-3 px-3.5 text-slate-800 dark:text-slate-200 font-medium">
                           {snp.q_value ? Number(snp.q_value).toExponential(3) : '-'}
@@ -656,7 +692,7 @@ export default function Step4Results({ analysisId, analysis = null, onNavigateSt
                       {Number(snp.p_value).toExponential(3)}
                     </td>
                     <td className="py-3 px-3.5 font-bold text-[#0284C7] dark:text-[#06B6D4]">
-                      {snp.neg_log10_p?.toFixed(2) || (-Math.log10(snp.p_value)).toFixed(2)}
+                      {formatNegLog10P(snp, 2)}
                     </td>
                     <td className="py-3 px-3.5 text-slate-800 dark:text-slate-200 font-medium">
                       {snp.q_value ? Number(snp.q_value).toExponential(3) : '-'}
@@ -720,7 +756,7 @@ export default function Step4Results({ analysisId, analysis = null, onNavigateSt
               className="rounded-xl border border-slate-300 dark:border-white/15 bg-white/80 dark:bg-[#0F172E] px-2.5 py-1.5 text-xs text-slate-900 dark:text-white focus:border-[#5B4DFE] focus:outline-none cursor-pointer"
             >
               <option value="all">Semua Kromosom</option>
-              {[1, 2, 3, 4, 5, 6, 7, 8].map((c) => (
+              {availableChromosomes.map((c) => (
                 <option key={c} value={c}>
                   Kromosom {c}
                 </option>
@@ -851,7 +887,7 @@ export default function Step4Results({ analysisId, analysis = null, onNavigateSt
                       : Number(snp.p_value).toFixed(5)}
                   </td>
                   <td className="py-2.5 px-3 font-semibold text-cyan-700 dark:text-[#06B6D4]">
-                    {snp.neg_log10_p?.toFixed(2) || (-Math.log10(snp.p_value)).toFixed(2)}
+                    {formatNegLog10P(snp, 2)}
                   </td>
                   <td className="py-2.5 px-3 text-slate-800 dark:text-slate-200 font-medium">
                     {snp.q_value ? Number(snp.q_value).toExponential(3) : '-'}

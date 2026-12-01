@@ -219,7 +219,9 @@ export default function AdminPage() {
                         {a.username}
                       </td>
                       <td className="py-3 px-4 font-serif italic text-slate-700 dark:text-slate-300">
-                        {a.organism || 'Allium sativum'}
+                        {String(a.status || '').toLowerCase() === 'draft' && !a.dataset_uploaded
+                          ? 'Belum ditentukan'
+                          : a.organism || '—'}
                       </td>
                       <td className="py-3 px-4">
                         <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-bold ${stCfg.badgeClass}`}>
@@ -278,7 +280,7 @@ export default function AdminPage() {
                           : 'bg-slate-100 text-slate-700 border-slate-300 dark:bg-white/5 dark:text-slate-300 dark:border-white/10'
                       }`}
                     >
-                      {u.role}
+                      {u.role === 'administrator' ? 'Administrator' : 'Pengguna Analisis'}
                     </span>
                   </td>
                   <td className="py-3 px-4 text-right font-mono font-bold text-slate-900 dark:text-white">

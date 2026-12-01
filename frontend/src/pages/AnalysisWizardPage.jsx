@@ -180,6 +180,7 @@ export default function AnalysisWizardPage() {
     uploadSummary?.fenotipe?.daftar_sifat ||
     uploadSummary?.fenotipe?.sifat_tersedia ||
     safeSession?.sifat_tersedia ||
+    safeSession?.phenotype_columns ||
     [];
 
   return (

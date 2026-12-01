@@ -98,17 +98,43 @@ export const useAnalysisStore = create((set, get) => ({
     const prevState = get();
     const prevId = prevState.currentAnalysis?.analysis_id || prevState.currentAnalysis?.id;
     const nextId = analysis?.analysis_id || analysis?.id;
+    const sameSession = Boolean(prevId && nextId && String(prevId) === String(nextId));
+    const summaryMatches = Boolean(
+      nextId && prevState.uploadSummary?.analysis_id && String(prevState.uploadSummary.analysis_id) === String(nextId)
+    );
+    const prevDetected =
+      (sameSession ? prevState.currentAnalysis?.detected_organism : null) ||
+      (summaryMatches ? prevState.uploadSummary?.detected_organism : null) ||
+      (sameSession ? prevState.configParams?.detectedOrganism : null);
+
+    const incomingOrgRaw = String(analysis?.organism || '').trim();
+    const isIncomingDefaultGarlic = /^allium[_ ]sativum$/i.test(incomingOrgRaw);
+    const shouldKeepDetected =
+      !analysis?.detected_organism &&
+      prevDetected?.auto_detected &&
+      prevDetected?.organism &&
+      (!incomingOrgRaw || isIncomingDefaultGarlic);
+
+    const mergedAnalysis = shouldKeepDetected
+      ? {
+          ...analysis,
+          organism: prevDetected.organism,
+          detected_organism: prevDetected,
+          ...(prevDetected.label && !analysis?.organism_label ? { organism_label: prevDetected.label } : {}),
+        }
+      : analysis;
+
     const hydratedTrait = resolveTargetTraitName({
-      analysis,
-      configParams: prevId && nextId && String(prevId) === String(nextId) ? prevState.configParams : null,
+      analysis: mergedAnalysis,
+      configParams: sameSession ? prevState.configParams : null,
       uploadSummary: prevState.uploadSummary,
     });
-    const nextOrg = analysis?.organism
-      ? normalizeOrganismCode(analysis.organism)
+    const nextOrg = mergedAnalysis?.organism
+      ? normalizeOrganismCode(mergedAnalysis.organism)
       : prevState.configParams?.organism;
     const switchedSession = nextId && String(prevState.progressAnalysisId || '') !== String(nextId);
     set({
-      currentAnalysis: analysis,
+      currentAnalysis: mergedAnalysis,
       isSimulated: false,
       ...(switchedSession
         ? {
@@ -120,6 +146,7 @@ export const useAnalysisStore = create((set, get) => ({
       configParams: {
         ...prevState.configParams,
         ...(nextOrg ? { organism: nextOrg } : {}),
+        ...(prevDetected ? { detectedOrganism: prevDetected } : {}),
         ...(hydratedTrait && hydratedTrait !== '—' ? { trait: hydratedTrait } : {}),
       },
     });

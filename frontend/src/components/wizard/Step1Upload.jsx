@@ -45,7 +45,7 @@ export default function Step1Upload({ analysisId, onUploadSuccess, onNext }) {
   const [genotypeFile, setGenotypeFile] = useState(
     uploadSummary?.genotipe
       ? {
-          name: uploadSummary.genotipe.nama_berkas || 'garlic_benchmark.vcf',
+          name: uploadSummary.genotipe.nama_berkas || 'berkas_genotipe.vcf',
           size: 2.45 * 1024 * 1024,
         }
       : null
@@ -56,7 +56,7 @@ export default function Step1Upload({ analysisId, onUploadSuccess, onNext }) {
   const [phenotypeFile, setPhenotypeFile] = useState(
     uploadSummary?.fenotipe
       ? {
-          name: uploadSummary.fenotipe.nama_berkas || 'phenotype_weight.csv',
+          name: uploadSummary.fenotipe.nama_berkas || 'berkas_fenotipe.csv',
           size: 14.2 * 1024,
         }
       : null
@@ -737,7 +737,7 @@ sample_05,48.2,42.0,13
 
               <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 mb-4 leading-relaxed font-medium">
                 {formatMode === 'plink'
-                  ? 'Format PLINK biner membutuhkan triplet berkas lengkap: .bed (genotipe), .bim (marker SNP), dan .fam (sampel). Bebas batasan ukuran (Direkomendasikan untuk dataset besar).'
+                  ? 'Format PLINK Biner membutuhkan triplet berkas lengkap: .bed (genotipe), .bim (marker SNP), dan .fam (sampel). Bebas batasan ukuran (direkomendasikan untuk dataset besar).'
                   : 'Format VCF standar (.vcf) yang memuat informasi varian penanda SNP multi-sampel.'}
               </p>
 
@@ -929,7 +929,7 @@ sample_05,48.2,42.0,13
             <div className="mt-4 pt-3 border-t border-slate-200 dark:border-white/10 text-xs sm:text-sm text-slate-700 dark:text-slate-300 flex items-center gap-1.5 font-medium">
               <Info className="h-4 w-4 shrink-0 text-[#0284C7] dark:text-[#06B6D4]" />
               <span>
-                Teks VCF (.vcf) dibatasi hingga 50 MB. Untuk dataset genomik skala besar, gunakan format PLINK biner (.bed, .bim, .fam) tanpa batasan ukuran.
+                Teks VCF (.vcf) dibatasi hingga 50 MB. Untuk dataset genomik skala besar, gunakan format PLINK Biner (.bed, .bim, .fam) tanpa batasan ukuran.
               </span>
             </div>
           </div>
@@ -1025,7 +1025,7 @@ sample_05,48.2,42.0,13
 
             <div className="mt-4 pt-3 border-t border-slate-200 dark:border-white/10 text-xs sm:text-sm text-slate-700 dark:text-slate-300 flex items-center gap-1.5 font-medium">
               <Info className="h-4 w-4 shrink-0 text-[#0284C7] dark:text-[#06B6D4]" />
-              <span>Contoh kolom sifat: bobot_umbi_g, diameter_umbi_mm, jumlah_siung.</span>
+              <span>Contoh kolom sifat: bobot_umbi_g, kadar_protein, atau skor_fenotipe.</span>
             </div>
           </div>
         </div>

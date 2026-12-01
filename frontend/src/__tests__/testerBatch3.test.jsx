@@ -273,7 +273,7 @@ describe('Evaluasi Tester Batch 3 (Progress Stages, Pill Tabs, & Anti-Infinite-L
     expect(screen.queryByText(/Siap untuk Analisis/i)).not.toBeInTheDocument();
 
     // 2. Buka Modal Inisiasi Sesi Analisis Baru
-    fireEvent.click(screen.getByRole('button', { name: /\+ Inisiasi Sesi Analisis Baru/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Inisiasi Sesi Analisis Baru/i }));
     const dialog = await screen.findByRole('dialog');
     expect(dialog.className).toContain('items-start');
     expect(dialog.className).toContain('overflow-y-auto');

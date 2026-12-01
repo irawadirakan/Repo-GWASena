@@ -31,7 +31,7 @@ describe('Zero Simulation Fallback & Structured Error Rendering', () => {
       </MemoryRouter>
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /\+ Inisiasi Sesi Analisis Baru/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Inisiasi Sesi Analisis Baru/i }));
     const input = await screen.findByLabelText(/Nama Sesi Analisis/i);
     fireEvent.change(input, { target: { value: 'Sesi Uji Error' } });
     fireEvent.click(screen.getByRole('button', { name: /Mulai Analisis/i }));

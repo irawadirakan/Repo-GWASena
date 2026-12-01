@@ -635,7 +635,7 @@ export default function Step5Annotation({ analysisId, onNavigateStep }) {
           <div className="glass-subcard p-3.5 text-xs sm:text-sm text-slate-700 dark:text-slate-300 flex items-start gap-2.5 font-medium">
             <BookOpen className="h-4 w-4 text-[#0284C7] dark:text-[#06B6D4] shrink-0 mt-0.5" />
             <p className="font-sans leading-relaxed">
-              Anotasi gen memetakan koordinat fisik varian SNP signifikan ke fitur genomik terdekat berdasarkan berkas referensi anotasi (GFF3) untuk mengidentifikasi kandidat gen posisional.
+              Anotasi gen memetakan koordinat fisik varian SNP signifikan ke fitur genomik terdekat berdasarkan referensi genom (Ensembl REST API atau berkas GFF3 lokal) untuk mengidentifikasi kandidat gen posisional.
             </p>
           </div>
         </div>

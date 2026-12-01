@@ -10,7 +10,6 @@ import {
   Loader2,
   CheckCircle2,
   XCircle,
-  AlertCircle,
   AlertTriangle,
   HelpCircle,
   ChevronLeft,
@@ -147,10 +146,14 @@ export default function Step3Computation({ analysisId, analysis = null, onComple
 
     let timer;
     let isMounted = true;
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
 
     async function pollStatus() {
       try {
-        const res = await analysisService.getStatus(analysisId);
+        const res = await analysisService.getStatus(
+          analysisId,
+          controller ? { signal: controller.signal } : {}
+        );
         if (!isMounted) return;
 
         const statusLower = String(res?.status || '').toLowerCase();
@@ -239,7 +242,7 @@ export default function Step3Computation({ analysisId, analysis = null, onComple
           return;
         }
       } catch (err) {
-        if (!isMounted) return;
+        if (!isMounted || err?.isAborted) return;
         console.error('Galat saat polling status analisis:', err);
         if (timer) clearTimeout(timer);
         setIsFailed(true);
@@ -264,6 +267,7 @@ export default function Step3Computation({ analysisId, analysis = null, onComple
     return () => {
       isMounted = false;
       if (timer) clearTimeout(timer);
+      if (controller) controller.abort();
     };
   }, [analysisId, isCompleted, isFailed, setResults]);
 
@@ -839,7 +843,7 @@ export default function Step3Computation({ analysisId, analysis = null, onComple
                 {/* Badge Countdown Waktu */}
                 <span className="px-2.5 py-0.5 rounded-full text-xs font-mono bg-cyan-100/90 dark:bg-[#06B6D4]/20 text-cyan-900 dark:text-cyan-300 border border-cyan-300/60 dark:border-[#06B6D4]/30 flex items-center gap-1.5 shadow-sm font-bold">
                   <span className={`h-1.5 w-1.5 rounded-full ${isHovered ? 'bg-amber-500' : 'bg-cyan-500 animate-pulse'}`} />
-                  {isHovered ? 'DIJEDA' : `${countdown}s`}
+                  {isHovered ? 'Dijeda' : `${countdown}s`}
                 </span>
                 {/* Tombol Panah Navigasi */}
                 <div className="flex items-center gap-1">

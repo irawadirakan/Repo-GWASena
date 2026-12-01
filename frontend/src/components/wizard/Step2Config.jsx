@@ -61,7 +61,7 @@ export default function Step2Config({
       ? initialResolvedTrait
       : availableTraits.length > 0
       ? availableTraits[0]
-      : 'bobot_umbi_g'
+      : ''
   );
 
   // Sinkronkan trait jika availableTraits dimuat dari backend
@@ -200,6 +200,10 @@ export default function Step2Config({
       setError('Mohon ketik nama ilmiah spesies target terlebih dahulu (contoh: Felis catus atau Solanum lycopersicum).');
       return;
     }
+    if (!trait) {
+      setError('Daftar sifat fenotipe belum tersedia. Silakan unggah ulang berkas CSV pada Langkah 1.');
+      return;
+    }
     setIsSubmitting(true);
 
     const payload = {
@@ -242,7 +246,7 @@ export default function Step2Config({
           2. Konfigurasi Parameter Quality Control & Model Asosiasi
         </h2>
         <p className="mt-1 text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-          Tentukan sifat agronomi yang diuji, sesuaikan filter penyaringan data varian genomik, serta pilih model asosiasi (GLM atau MLM).
+          Tentukan sifat fenotipe yang diuji, sesuaikan filter penyaringan data varian genomik, serta pilih model asosiasi (GLM atau MLM).
         </p>
       </div>
 
@@ -418,12 +422,10 @@ export default function Step2Config({
                     {t}
                   </option>
                 ))
+              ) : trait ? (
+                <option value={trait}>{trait}</option>
               ) : (
-                <>
-                  <option value="bobot_umbi_g">bobot_umbi_g (Bobot Umbi - g)</option>
-                  <option value="diameter_umbi_mm">diameter_umbi_mm (Diameter Umbi - mm)</option>
-                  <option value="jumlah_siung">jumlah_siung (Jumlah Siung per Umbi)</option>
-                </>
+                <option value="">Memuat daftar sifat dari berkas CSV...</option>
               )}
             </select>
           </div>
