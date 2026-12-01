@@ -109,7 +109,10 @@ export const analysisService = {
    * @param {FormData} formData - Memuat field 'genotipe' dan 'fenotipe'
    */
   async uploadDataset(analysisId, formData) {
-    return apiClient.post(`/api/analyses/${analysisId}/upload`, formData);
+    return apiClient.post(`/api/analyses/${analysisId}/upload`, formData, {
+      timeout: 180000, // 3 menit (180.000 ms)
+      timeoutMs: 180000,
+    });
   },
 
   /**

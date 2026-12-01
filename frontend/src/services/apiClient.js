@@ -122,7 +122,18 @@ export function removeStoredToken() {
  * @param {RequestInit} [options={}]
  */
 export async function request(endpoint, options = {}) {
-  const { timeoutMs = 60000, signal: externalSignal, ...fetchOptions } = options;
+  const {
+    timeout: customTimeout,
+    timeoutMs: customTimeoutMs,
+    signal: externalSignal,
+    ...fetchOptions
+  } = options;
+  const effectiveTimeoutMs =
+    customTimeoutMs !== undefined
+      ? customTimeoutMs
+      : customTimeout !== undefined
+      ? customTimeout
+      : 180000;
   const token = getStoredToken();
   const headers = new Headers(fetchOptions.headers || {});
 
@@ -141,7 +152,7 @@ export async function request(endpoint, options = {}) {
   let didTimeout = false;
   let effectiveSignal = externalSignal;
 
-  if (timeoutMs > 0 && typeof AbortController !== 'undefined') {
+  if (effectiveTimeoutMs > 0 && typeof AbortController !== 'undefined') {
     controller = new AbortController();
     effectiveSignal = controller.signal;
     if (externalSignal) {
@@ -154,7 +165,7 @@ export async function request(endpoint, options = {}) {
     timeoutId = setTimeout(() => {
       didTimeout = true;
       controller.abort();
-    }, timeoutMs);
+    }, effectiveTimeoutMs);
   }
 
   const config = {
@@ -191,10 +202,14 @@ export async function request(endpoint, options = {}) {
     if (err?.name === 'AbortError') {
       const abortErr = new ApiError(
         didTimeout
-          ? 'Permintaan melebihi batas waktu tunggu server (timeout).'
+          ? 'Proses Validasi Melebihi Batas Waktu (Timeout)'
           : 'Permintaan dibatalkan.',
         didTimeout ? 408 : 0,
-        [didTimeout ? `Batas waktu ${timeoutMs} ms terlampaui.` : 'Request aborted']
+        [
+          didTimeout
+            ? 'Server membutuhkan waktu lebih dari 3 menit untuk memproses dan mencocokkan data genomik. Pastikan server backend sedang aktif dan coba gunakan dataset yang lebih ringkas atau gunakan fitur benchmark.'
+            : 'Request aborted',
+        ]
       );
       abortErr.isAborted = !didTimeout;
       abortErr.isTimeout = didTimeout;
